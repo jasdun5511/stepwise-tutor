@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stepwise Tutor · The secant lab</title>
+<style>
+:root{color-scheme:dark;--bg:#091921;--panel:#102730;--line:#28434a;--fg:#f1f7ee;--run:#ffc76d;--rise:#7ce1c7}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(30px,6vw,57px);line-height:1.08;margin:.4em 0}h2{font-size:1.2rem;margin:0 0 .55rem}.eyebrow{color:var(--rise);letter-spacing:.16em;font-weight:700;font-size:.78rem}.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:24px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}svg{width:100%;height:auto;display:block}button,input{font:inherit}button{cursor:pointer;background:#20434a;color:var(--fg);border:1px solid #46636a;border-radius:8px;padding:.4em .7em}button:focus-visible,input:focus-visible{outline:3px solid var(--run)}.choices{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}label{display:block}input[type=range]{width:100%;accent-color:var(--rise)}input:not([type=range]){max-width:125px;color:var(--fg);background:#102129;border:1px solid #577279;border-radius:8px;padding:.4em .55em}.result{font-weight:700}.foot{color:#b3c9c7;font-size:.9rem}#why label{margin-top:8px}#feedback{min-height:1.6em}@media(max-width:675px){.layout{grid-template-columns:1fr}.panel{padding:15px}}
+</style>
+<main>
+  <header><div class="eyebrow">STEPWISE TUTOR · LESSON 01</div><h1>Why divide Δy by h?</h1><p>Move the second point on <strong>y = x²</strong>. Watch rise and run change together.</p></header>
+  <div class="layout">
+    <section class="panel"><h2>Interactive board</h2>
+      <svg id="board" viewBox="0 0 440 335" role="img" aria-label="Graph of y equals x squared with two points and a secant">
+        <rect x="0" y="0" width="440" height="335" rx="13" fill="#091921"/><path id="grid" stroke="#28434a" fill="none"/>
+        <path id="curve" stroke="#9aadff" stroke-width="3" fill="none"/>
+        <line id="secant" stroke="#eee" stroke-dasharray="5 5"/><line id="run" stroke="#ffc76d" stroke-width="3"/><line id="rise" stroke="#7ce1c7" stroke-width="3"/>
+        <circle id="a" r="6" fill="#fff"/><circle id="b" r="6" fill="#7ce1c7"/><text id="la" fill="white">A</text><text id="lb" fill="#7ce1c7">B</text>
+      </svg>
+      <p class="foot">A stays at (1, 1). <span style="color:var(--run)">Yellow: run h.</span> <span style="color:var(--rise)">Green: rise Δy.</span></p>
+    </section>
+    <section class="panel" id="why"><h2>Move point B</h2>
+      <label for="h">Horizontal step h: <output id="hval">1</output></label><input id="h" type="range" min="-1" max="1" value="1" step=".01">
+      <div class="choices"><button data-h="-0.1">−0.1</button><button data-h="0">0</button><button data-h="0.1">0.1</button><button data-h="1">1</button></div>
+      <p id="riseText"></p><p class="result" id="slopeText" aria-live="polite"></p>
+      <p>Division tells you how much the curve rises <em>per unit of horizontal movement</em>. As h gets close to zero, the secant slope gets close to 2.</p>
+      <button id="read">Read this step aloud</button><p id="speechStatus" class="foot" role="status"></p>
+    </section>
+  </div>
+  <section class="panel"><h2>Quick check</h2><p>With h = 0.5, what is the secant slope?</p>
+    <form id="quiz"><label for="answer">Enter a decimal or fraction</label><input id="answer" inputmode="text" placeholder="e.g. 3/2" required> <button>Check answer</button></form>
+    <p id="feedback" role="status"></p>
+  </section>
+</main>
+<script>
+const el = id => document.getElementById(id), h = el('h');
+const X = x => 48 + x*156, Y = y => 298 - y*57;
+const fmt = n => String(Number(n.toFixed(4)));
+el('grid').setAttribute('d',[0,1,2,3,4].map(y=>`M 48 ${Y(y)} H 408`).join(' ')+[0,.5,1,1.5,2].map(x=>` M ${X(x)} 36 V 298`).join(''));
+el('curve').setAttribute('d',Array.from({length:105},(_,i)=>{const x=i/50;return `${i?'L':'M'} ${X(x)} ${Y(x*x)}`}).join(' '));
+function attrs(id,v){for(const [k,x] of Object.entries(v))el(id).setAttribute(k,x)}
+function line(id,x1,y1,x2,y2){attrs(id,{x1,y1,x2,y2})}
+function render(){
+  const d=Number(h.value), x=1+d, y=x*x;
+  line('secant',X(1),Y(1),X(x),Y(y));line('run',X(1),Y(1),X(x),Y(1));line('rise',X(x),Y(1),X(x),Y(y));
+  attrs('a',{cx:X(1),cy:Y(1)});attrs('b',{cx:X(x),cy:Y(y)});attrs('la',{x:X(1)+7,y:Y(1)+20});attrs('lb',{x:X(x)+8,y:Y(y)-8});
+  el('hval').textContent=fmt(d);
+  el('riseText').textContent=`B = (${fmt(x)}, ${fmt(y)}); Δy = ${fmt(y)} − 1 = ${fmt(y-1)}.`;
+  el('slopeText').textContent=d===0?'At h = 0 the slope between two points is undefined. The tangent slope is the limit, 2.':`Secant slope: ${fmt(y-1)} ÷ ${fmt(d)} = ${fmt((y-1)/d)}.`;
+}
+h.addEventListener('input',render);document.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{h.value=b.dataset.h;render()}));render();
+el('quiz').addEventListener('submit',e=>{e.preventDefault();const raw=el('answer').value.trim();const frac=/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/.exec(raw);const n=frac?Number(frac[1])/Number(frac[2]):/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?Number(raw):NaN;el('feedback').textContent=!Number.isFinite(n)?'Enter a valid number or fraction.':Math.abs(n-2.5)<1e-9?'Correct. The rise is 1.25. Divide it by 0.5 to get 2.5.':'Try again: find the rise (1.5² − 1), then divide it by 0.5.'});
+el('read').addEventListener('click',()=>{if(!('speechSynthesis' in window)){el('speechStatus').textContent='Speech synthesis is not available in this browser.';return}speechSynthesis.cancel();const d=Number(h.value);const u=new SpeechSynthesisUtterance(d===0?'At h equal to zero, the two points coincide. The tangent slope is the limit, two.':`The horizontal change is ${fmt(d)}. The vertical change is ${fmt((1+d)**2-1)}. Divide rise by run to get a secant slope of ${fmt(2+d)}.`);u.lang='en-US';u.onerror=()=>{el('speechStatus').textContent='Speech is unavailable on this device.'};speechSynthesis.speak(u)});
+</script>
+</html>
